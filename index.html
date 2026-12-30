@@ -591,6 +591,14 @@ img, svg { display: block; max-width: 100%; }
   border-top: 1px solid var(--hair);
 }
 
+.beleg { font-size: 0.62em; line-height: 0; margin-left: 2px; }
+.beleg a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; padding: 4px 2px; }
+.quellen { margin-top: 64px; font-family: var(--sans); font-size: 15px; line-height: 1.6; color: var(--ink-soft); }
+.quellen h4 { font-size: 17px; font-weight: 600; margin: 0 0 12px; color: var(--ink); }
+.quellen ol { margin: 0; padding-left: 22px; }
+.quellen li { margin-bottom: 8px; overflow-wrap: anywhere; }
+.quellen a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.article-body .quellen p { font-family: var(--sans); font-size: 14px; line-height: 1.5; color: var(--ink-soft2, #585858); margin: 18px 0 0; }
 .byline-end {
   border-top: 1px solid var(--ink);
   margin-top: 64px;
@@ -1813,14 +1821,14 @@ footer .legal {
         <div class="band-eyebrow">Aktuell auf der Plattform</div>
         <h2>Sechs <em>Rubriken,</em> eine Frage.</h2>
       </div>
-      <div class="band-meta">Täglich aktualisiert<br>Stand · <!-- SI:STAND:START -->30. Dezember 2026<!-- SI:STAND:END --></div>
+      <div class="band-meta">Zwei Artikel pro Woche<br>Stand · <!-- SI:STAND:START -->30. Dezember 2026<!-- SI:STAND:END --></div>
     </div>
     <div class="toc-list">
       <a class="toc-row" id="toc-schwerpunkt" href="#schwerpunkt" data-link="schwerpunkt">
         <span class="num">01</span>
         <div>
           <h4 id="toc-schwerpunkt-title">Schwerpunkt: Lade aktuellen Beitrag …</h4>
-          <p id="toc-schwerpunkt-deck">Der jüngste Tagesschwerpunkt wird hier geladen.</p>
+          <p id="toc-schwerpunkt-deck">Der jüngste Schwerpunkt wird hier geladen.</p>
         </div>
         <span class="pg" id="toc-schwerpunkt-date">heute</span>
       </a>
@@ -1870,7 +1878,7 @@ footer .legal {
   <!-- NEWSLETTER STRIP -->
   <div class="nl-strip">
     <div class="body">
-      <div class="kicker">Täglich kuratiert</div>
+      <div class="kicker">Newsletter</div>
       <h3>Acht Minuten. <em>Eine Woche im Vorsprung.</em></h3>
       <p>Das wöchentliche Briefing zu KI im Mittelstands-Vertrieb. Kostenfrei, mit einem Klick abbestellbar.</p>
     </div>
@@ -2417,7 +2425,7 @@ footer .legal {
     <div class="band-meta">Chronologisch<br>Jeder Beitrag dauerhaft erreichbar</div>
   </div>
 
-  <p class="standfirst" style="font-family: var(--serif); font-size: 21px; line-height: 1.55; color: var(--ink-soft); max-width: 76ch; margin-bottom: 56px;">Jeder Tagesschwerpunkt bleibt unter eigener URL dauerhaft online. Frühere Beiträge sind chronologisch geordnet – neueste oben.</p>
+  <p class="standfirst" style="font-family: var(--serif); font-size: 21px; line-height: 1.55; color: var(--ink-soft); max-width: 76ch; margin-bottom: 56px;">Jeder Schwerpunkt bleibt unter eigener URL dauerhaft online. Frühere Beiträge sind chronologisch geordnet – neueste oben.</p>
 
   <div id="archive-list" class="archive-list">
     <p style="font-family: var(--serif); color: var(--muted); font-style: italic;">Lade Archiv …</p>
@@ -2677,7 +2685,7 @@ footer .legal {
 <!-- STICKY NEWSLETTER WIDGET – auf jeder Seite sichtbar -->
 <aside class="nl-widget" id="nlWidget" aria-label="Newsletter Anmeldung">
   <button class="close" id="nlClose" aria-label="Schließen">×</button>
-  <div class="kicker">Tägliches Briefing</div>
+  <div class="kicker">Newsletter</div>
   <div class="title">Acht Minuten <em>Vorsprung pro Woche.</em></div>
   <form class="row" id="nlWidgetForm" data-newsletter="fenster" action="https://www.b77.de/api/newsletter" method="POST">
     <input type="text" name="zusatz" value="" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
@@ -2695,12 +2703,12 @@ footer .legal {
   <div class="inner">
     <div>
       <div class="brand-foot">Sales <em>Intelligence.</em></div>
-      <p>Das tägliche Magazin für Künstliche Intelligenz im Vertrieb des deutschen Mittelstands. Eine Plattform für Vertriebsentscheider, Sales Operations und alle, die wissen wollen, was wirklich funktioniert.</p>
+      <p>Das Magazin für Künstliche Intelligenz im Vertrieb des deutschen Mittelstands. Eine Plattform für Vertriebsentscheider, Sales Operations und alle, die wissen wollen, was wirklich funktioniert.</p>
       <div class="imprint">
         <strong>Herausgeber</strong><br>
         B77 GmbH · Sitz Siegen<br>
         In Kooperation mit Quoodix<br>
-        Erscheint täglich
+        Erscheint dienstags und donnerstags
       </div>
     </div>
     <div>

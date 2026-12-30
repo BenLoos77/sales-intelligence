@@ -142,8 +142,9 @@
   // ---- Engine B: Browser-Sprachausgabe (Fallback) ----------------------
   function speechEngine(b, body) {
     function blockText(el) {
-      if (el.classList && el.classList.contains("pullquote")) {
-        var c = el.cloneNode(true); var s = c.querySelector(".source"); if (s) s.remove();
+      if (el.classList && (el.classList.contains("pullquote") || el.querySelector(".beleg"))) {
+        var c = el.cloneNode(true);
+        Array.prototype.forEach.call(c.querySelectorAll(".source, .beleg"), function (s) { s.remove(); });
         return { text: c.textContent.replace(/\s+/g, " ").trim(), el: el };
       }
       return { text: el.textContent.replace(/\s+/g, " ").trim(), el: el };

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Sales Intelligence — täglicher Magazin-Generator.
+Sales Intelligence: Magazin-Generator, zwei Artikel pro Woche.
 
-Erzeugt den Tages-Schwerpunkt für sales-intelligence.b77.de:
+Erzeugt dienstags und donnerstags den Schwerpunkt für sales-intelligence.b77.de:
 
-  1. ruft Claude (Sonnet) für den redaktionellen Inhalt (strukturiertes JSON),
+  1. recherche.py: Claude recherchiert im Web, schreibt nur mit geprüften Belegen
+     und bricht ab, wenn eine Zahl nicht in ihrer Quelle steht,
   2. rendert daraus on-brand SVG-Illustrationen + HTML deterministisch,
   3. schreibt die Standalone-Artikel-HTML (aus article-template.html),
   4. ergänzt den Eintrag oben in articles.json,
@@ -16,6 +17,7 @@ Templates hier. Das hält die Ausgabe pixelgenau im bestehenden Design.
 
 Aufrufe:
     python generate.py                # echter Lauf (braucht ANTHROPIC_API_KEY)
+    python generate.py --sofort       # auch an anderen Tagen als Dienstag/Donnerstag
     python generate.py --sample       # offline, mit eingebautem Beispiel-Inhalt
     python generate.py --from-json x  # rendert aus vorhandenem JSON (Debug)
     python generate.py --date 2026-06-09   # Datum überschreiben (Test)
@@ -24,6 +26,7 @@ Aufrufe:
 from __future__ import annotations
 
 import argparse
+import html as htmllib
 import json
 import os
 import re
@@ -36,6 +39,8 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import recherche
+
 # --------------------------------------------------------------------------
 # Pfade & Konstanten
 # --------------------------------------------------------------------------
@@ -46,7 +51,7 @@ INDEX_HTML = ROOT / "index.html"
 ARTICLE_TEMPLATE = ROOT / "article-template.html"
 ARTICLES_DIR = ROOT / "articles"
 
-MODEL = os.environ.get("SI_MODEL", "claude-sonnet-4-6")
+ERSCHEINT = (1, 3)           # Dienstag und Donnerstag (Montag = 0)
 BERLIN = ZoneInfo("Europe/Berlin")
 ACCENT = "#FFFFFF"          # MONOLITH: Cover-Hintergrund + Text auf dunkler Box (weiss)
 ACCENT_DEEP = "#0F0F0F"      # MONOLITH: Akzente/Labels auf hellem Grund (schwarz)
@@ -97,6 +102,49 @@ def short_dashes(obj):
     if isinstance(obj, dict):
         return {k: short_dashes(v) for k, v in obj.items()}
     return obj
+
+
+def saeubern(obj):
+    """Nur <em> ist erlaubt. Der Text beruht auf fremden Webseiten, deshalb kommt
+    kein anderes Markup in die Seite."""
+    if isinstance(obj, str):
+        teile = re.split(r"(</?em>)", obj)
+        return "".join(t if t in ("<em>", "</em>") else t.replace("<", "").replace(">", "") for t in teile)
+    if isinstance(obj, list):
+        return [saeubern(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: saeubern(v) for k, v in obj.items()}
+    return obj
+
+
+def zitierte(data: dict) -> list[dict]:
+    """Die verlinkten Belege in der Reihenfolge, in der sie im Text vorkommen."""
+    belege = {b["id"]: b for b in (data.get("recherche") or {}).get("belege", [])}
+    text = " ".join([b.get("html", "") for b in normalize_body(data) if isinstance(b, dict)] + [data.get("deck", "")])
+    return [belege[i] for i in dict.fromkeys(re.findall(r"\[\[(F\d+)\]\]", text)) if i in belege]
+
+
+def mit_verweisen(text: str, belege: list[dict]) -> str:
+    """Macht aus [[F2]] eine hochgestellte Ziffer mit Link zur Quelle."""
+    nr = {b["id"]: (i, b) for i, b in enumerate(belege, 1)}
+
+    def link(m):
+        if m[1] not in nr:
+            return ""
+        i, b = nr[m[1]]
+        return (f'<sup class="beleg"><a href="{htmllib.escape(b["url"])}" target="_blank" rel="noopener" '
+                f'aria-label="Quelle {i}: {htmllib.escape(b["erhoben_von"])}">{i}</a></sup>')
+    return re.sub(r"\s*\[\[(F\d+)\]\]", link, text)
+
+
+def quellen_html(belege: list[dict]) -> str:
+    zeilen = []
+    for b in belege:
+        ueber = "" if b["veroeffentlicht_von"].strip() == b["erhoben_von"].strip() else f', veröffentlicht von {htmllib.escape(b["veroeffentlicht_von"])}'
+        zeilen.append(f'        <li>{htmllib.escape(b["erhoben_von"])}: <a href="{htmllib.escape(b["url"])}" target="_blank" '
+                      f'rel="noopener">{htmllib.escape(b["titel"])}</a>, {b["jahr"]}{ueber}</li>')
+    return ('    <div class="quellen">\n      <h4>Quellen</h4>\n      <ol>\n' + "\n".join(zeilen) + "\n      </ol>\n"
+            "      <p>Mit KI recherchiert und geschrieben. Jede Zahl im Text wurde vor dem Erscheinen mit der verlinkten Quelle abgeglichen.</p>\n    </div>")
 
 
 def german_date(d: datetime) -> str:
@@ -235,6 +283,7 @@ def normalize_body(data: dict) -> list:
 
 def build_body_html(data: dict, date_display: str) -> str:
     out = []
+    belege = zitierte(data)
     for block in normalize_body(data):
         # Robust gegen Schema-Ausreißer des Modells: bloßer String → Absatz.
         if isinstance(block, str):
@@ -260,13 +309,15 @@ def build_body_html(data: dict, date_display: str) -> str:
         else:
             # "p" oder unbekannter Typ mit Text → als Absatz (kein Absturz).
             if html:
-                out.append(f'    <p>{html_text(html)}</p>')
-    # Abschluss-Byline mit Quellen
-    sources = svg_text(data.get("sources", ""))
+                out.append(f'    <p>{mit_verweisen(html_text(html), belege)}</p>')
+    # Quellen als Liste mit Links. Ohne Recherche (Beispielinhalt) nur die Textzeile.
+    if belege:
+        out.append(quellen_html(belege))
+    quellenzeile = "" if belege else f'      <span>Quellen &#183; {svg_text(data.get("sources", ""))}</span>\n'
     out.append(
         '    <div class="byline-end">\n'
         f'      <span>Redaktion &#183; Sales Intelligence &#183; {date_display}</span>\n'
-        f'      <span>Quellen &#183; {sources}</span>\n'
+        f'{quellenzeile}'
         "    </div>"
     )
     return "\n\n".join(out)
@@ -431,57 +482,6 @@ ARTICLE_SCHEMA = {
 }
 
 
-def build_prompt(date_display: str, recent: list[dict]) -> str:
-    recent_lines = "\n".join(f"- {strip_tags(a['title'])}" for a in recent[:14])
-    return f"""Du bist Chefredakteur von „Sales Intelligence", einem werktäglichen Fachmagazin \
-für KI im Vertrieb des deutschen Mittelstands (Herausgeber: B_77 & Quoodix). \
-Schreibe den Tagesschwerpunkt für den {date_display}.
-
-TONALITÄT: nüchtern, präzise, deutsches Wirtschaftsdeutsch (FAZ/Handelsblatt-Niveau). \
-Keine Marketing-Floskeln, kein Hype, keine Emojis. Du schreibst für Geschäftsführer und \
-Vertriebsleiter im Mittelstand (10–500 Mitarbeiter).
-
-THEMA: ein konkreter, aktueller Aspekt von KI im B2B-Vertrieb / Mittelstand 2026 \
-(z.B. Forecasting, Lead-Qualifizierung, CRM-Datenqualität, Agentic AI, Angebots-Automatisierung, \
-Gesprächsanalyse, Pricing, Pilot-zu-Produktiv, Change-Management). Wähle ein Thema, das sich \
-klar von diesen zuletzt erschienenen Beiträgen unterscheidet:
-{recent_lines}
-
-INHALT: ~1.200–1.500 Wörter, gegliedert in 3–4 Zwischenüberschriften (h3), mit genau einem \
-Pullquote und genau einer inline_fig (3-Spalten-Grafik). Verwende belastbare, real existierende \
-Statistiken mit benannten Quellen (Gartner, Bitkom, BCG, McKinsey, Forrester, Salesforce, IDC etc.) \
-und realistischen Werten für 2025/2026 — KEINE erfundenen Präzisionszahlen. Wenn du eine Zahl nicht \
-sicher belegen kannst, formuliere sie als Größenordnung. Die Leitkennzahl (kpi/big_number) soll \
-einprägsam sein und im Text hergeleitet werden.
-
-FORM: Schlagzeile mit genau einem <em>…</em>. Im Fließtext sparsam <em> für Betonung. \
-Alle GROSS-Felder wirklich in Großbuchstaben. Halte SVG-Textzeilen kurz (Cover-Italics ≤ ~48 Zeichen, \
-Hero-Italics ≤ ~62 Zeichen, inline_fig-Zeilen ≤ ~30 Zeichen), damit nichts aus dem Rahmen läuft. \
-Akzentfarbe #FFFFFF. Gib alles über das Werkzeug submit_article aus."""
-
-
-def call_claude(date_display: str, recent: list[dict]) -> dict:
-    from anthropic import Anthropic
-
-    client = Anthropic()  # liest ANTHROPIC_API_KEY
-    tool = {
-        "name": "submit_article",
-        "description": "Gibt den fertigen Tagesschwerpunkt strukturiert zurück.",
-        "input_schema": ARTICLE_SCHEMA,
-    }
-    msg = client.messages.create(
-        model=MODEL,
-        max_tokens=16000,
-        tools=[tool],
-        tool_choice={"type": "tool", "name": "submit_article"},
-        messages=[{"role": "user", "content": build_prompt(date_display, recent)}],
-    )
-    for block in msg.content:
-        if block.type == "tool_use" and block.name == "submit_article":
-            return block.input
-    raise RuntimeError("Claude hat kein submit_article zurückgegeben.")
-
-
 # --------------------------------------------------------------------------
 # Zusammenbau & Schreiben
 # --------------------------------------------------------------------------
@@ -493,14 +493,14 @@ def call_claude(date_display: str, recent: list[dict]) -> dict:
 
 
 def build_narration(data: dict) -> str:
-    """Reiner Vorlesetext: Schlagzeile, Vorspann, Fließtext (ohne Grafiken)."""
+    """Reiner Vorlesetext: Schlagzeile, Vorspann, Fließtext (ohne Grafiken und Verweise)."""
     parts = [strip_tags(data["title_html"]), strip_tags(data["deck"])]
     for block in normalize_body(data):
         if isinstance(block, str):
             parts.append(strip_tags(block))
         elif isinstance(block, dict) and block.get("type") in ("p", "h3", "pullquote"):
             parts.append(strip_tags(block.get("html", "")))
-    return "\n\n".join(p for p in parts if p)
+    return "\n\n".join(recherche.ohne_verweise(p) for p in parts if p)
 
 
 def _split_text(text: str, limit: int = 3500) -> list[str]:
@@ -597,6 +597,7 @@ def render_and_write(data: dict, run_date: datetime) -> dict:
 
     hero_svg = build_hero_svg(data["hero_svg"], gid, color)
     body_html = build_body_html(data, date_display)
+    data = {**data, "deck": recherche.ohne_verweise(data["deck"])}   # Vorspann steht auch in Listen und Metadaten
     cover_svg = build_cover_svg(data["cover_svg"], date_display, color)
 
     # 0) Vorlese-Audio (optional)
@@ -612,8 +613,8 @@ def render_and_write(data: dict, run_date: datetime) -> dict:
     tpl = ARTICLE_TEMPLATE.read_text(encoding="utf-8")
     repl = {
         "AUDIO_TAG": audio_tag,
-        "TITLE_PLAIN": strip_tags(data["title_html"]),
-        "DECK_PLAIN": strip_tags(data["deck"]),
+        "TITLE_PLAIN": htmllib.escape(strip_tags(data["title_html"])),
+        "DECK_PLAIN": htmllib.escape(strip_tags(data["deck"])),
         "URL": url,
         "ISO_DATE": iso_date,
         "EYEBROW": data["eyebrow"],
@@ -735,6 +736,7 @@ SAMPLE = {
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Sales Intelligence Tagesschwerpunkt-Generator")
+    ap.add_argument("--sofort", action="store_true", help="Auch an Tagen ohne Erscheinungstermin")
     ap.add_argument("--sample", action="store_true", help="Offline mit eingebautem Beispiel-Inhalt")
     ap.add_argument("--from-json", metavar="PFAD", help="Inhalt aus JSON-Datei statt API")
     ap.add_argument("--date", metavar="YYYY-MM-DD", help="Laufdatum überschreiben")
@@ -745,6 +747,10 @@ def main() -> int:
     else:
         run_date = datetime.now(BERLIN)
     date = run_date.strftime("%Y-%m-%d")
+
+    if run_date.weekday() not in ERSCHEINT and not (args.sofort or args.sample or args.from_json):
+        print(f"[SI] {date}: kein Erscheinungstag (dienstags und donnerstags). Nichts zu tun.")
+        return 0
 
     # Idempotenz: existiert für heute schon ein Beitrag?
     articles = json.loads(ARTICLES_JSON.read_text(encoding="utf-8"))
@@ -757,9 +763,15 @@ def main() -> int:
     elif args.sample:
         data = SAMPLE
     else:
-        print(f"[SI] Generiere Tagesschwerpunkt für {date} mit {MODEL} …")
-        data = call_claude(german_date(run_date), articles)
+        print(f"[SI] Recherchiere und schreibe für {date} mit {recherche.MODEL} …")
+        fruehere = [strip_tags(a["title"]) for a in articles]
+        data = recherche.artikel(german_date(run_date), run_date.year, fruehere, ARTICLE_SCHEMA)
+        woerter = len(build_narration(data).split())
+        data.update(color=ACCENT, eyebrow="Schwerpunkt", reading_time=f"{max(3, round(woerter / 200))} Minuten")
+        if os.environ.get("SI_BELEGE"):   # Belege zum Nachlesen, wird nicht veröffentlicht
+            Path(os.environ["SI_BELEGE"]).write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
+    data = saeubern(data)
     data = short_dashes(data)  # lange Gedankenstriche (—) → kurze (–)
     result = render_and_write(data, run_date)
     print(f"[SI] Fertig: {result['title']}")
@@ -769,7 +781,7 @@ def main() -> int:
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
             fh.write(f"article_date={result['date']}\n")
-            fh.write(f"article_title={result['title']}\n")
+            fh.write(f"article_title={' '.join(result['title'].split())}\n")
     return 0
 
 

@@ -47,6 +47,7 @@ def extract_narration(h: str) -> str:
     body = bm.group(1) if bm else ""
     body = re.sub(r"<svg.*?</svg>", " ", body, flags=re.S)               # Grafiken raus
     body = re.sub(r'<div class="cap">.*?</div>', " ", body, flags=re.S)  # Bildunterschrift
+    body = re.sub(r'<sup class="beleg">.*?</sup>|<div class="quellen">.*?</div>', "", body, flags=re.S)  # Verweise und Quellen
     body = re.sub(r'<div class="byline-end">.*?</div>', " ", body, flags=re.S)
     body = re.sub(r'<span class="source">.*?</span>', " ", body, flags=re.S)
     body = re.sub(r"</(p|h2|h3|blockquote)>", "\n\n", body)

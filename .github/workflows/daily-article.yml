@@ -1,17 +1,26 @@
-name: Daily Sales Intelligence
+name: Sales Intelligence Artikel
 
-# Erzeugt jeden Morgen den Tagesschwerpunkt und veröffentlicht ihn direkt
-# auf main (GitHub Pages deployt automatisch, ohne Freigabe).
+# Zwei recherchierte Artikel pro Woche, dienstags und donnerstags. Veröffentlicht
+# direkt auf main (GitHub Pages). Lässt sich etwas nicht belegen, erscheint nichts
+# und der Lauf endet rot. Der zweite Termin am selben Tag ist die Wiederholung,
+# er tut nichts, wenn der Artikel schon da ist.
+# Der Dateiname bleibt, weil b77.de (api/trigger-magazin.js) ihn aufruft. Auch dieser
+# Aufruf bewirkt an anderen Tagen nichts.
 
 on:
   schedule:
-    # Primär wird dieser Workflow vom Vercel-Cron (b77, 04:00 UTC) per
-    # workflow_dispatch ausgelöst — GitHubs eigener Cron ist unzuverlässig.
-    # Dieser Lauf um 10:00 UTC (12:00 Berlin) ist nur der Fallback, falls der
-    # Vercel-Trigger ausfällt. Idempotent — existiert der Beitrag schon,
-    # passiert nichts.
-    - cron: "0 10 * * *"
-  workflow_dispatch: {}   # manuell + vom Vercel-Cron ausgelöst
+    - cron: "0 5 * * 2,4"
+    - cron: "0 9 * * 2,4"
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "Probelauf: nichts veröffentlichen, Ergebnis nur zum Herunterladen"
+        type: boolean
+        default: false
+      sofort:
+        description: "Auch an anderen Tagen als Dienstag und Donnerstag"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,6 +32,7 @@ concurrency:
 jobs:
   generate:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,35 +45,65 @@ jobs:
       - name: Abhängigkeiten installieren
         run: pip install -r generator/requirements.txt
 
-      - name: Artikel generieren
+      - name: Prüfregeln testen
+        run: python generator/pruefung.py
+
+      - name: Artikel recherchieren und schreiben
         id: gen
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-        run: python generator/generate.py
+          OPENAI_API_KEY: ${{ !inputs.probe && secrets.OPENAI_API_KEY || '' }}
+          SI_BELEGE: ${{ runner.temp }}/belege.json
+          PYTHONUNBUFFERED: "1"
+        run: python generator/generate.py ${{ (inputs.probe || inputs.sofort) && '--sofort' || '' }}
+
+      - name: Probelauf ablegen
+        if: inputs.probe && steps.gen.outputs.article_date
+        run: |
+          mkdir -p "$RUNNER_TEMP/probe/articles"
+          cp index.html articles.json "$RUNNER_TEMP/probe/"
+          cp articles/${{ steps.gen.outputs.article_date }}-*.html "$RUNNER_TEMP/probe/articles/"
+          cp "$RUNNER_TEMP/belege.json" "$RUNNER_TEMP/probe/"
+
+      - name: Probelauf hochladen
+        if: inputs.probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: ${{ runner.temp }}/probe
+          retention-days: 14
+
+      - name: Belege aufheben
+        if: ${{ !inputs.probe && steps.gen.outputs.article_date }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: belege-${{ steps.gen.outputs.article_date }}
+          path: ${{ runner.temp }}/belege.json
+          retention-days: 90
 
       - name: Direkt auf main veröffentlichen
+        if: ${{ !inputs.probe }}
         env:
           ART_DATE: ${{ steps.gen.outputs.article_date }}
           ART_TITLE: ${{ steps.gen.outputs.article_title }}
         run: |
           if [ -z "$(git status --porcelain)" ]; then
-            echo "Keine Änderungen — heute existiert bereits ein Beitrag, nichts zu tun."
+            echo "Keine Änderungen, nichts zu tun."
             exit 0
           fi
           git config user.name "Sales Intelligence Bot"
           git config user.email "kontakt@b77.de"
           git add -A
-          git commit -m "Daily ${ART_DATE}: ${ART_TITLE}"
+          git commit -m "Artikel ${ART_DATE}: ${ART_TITLE}"
           git push
 
       - name: Fehlerbericht festhalten (bei Fehlschlag)
-        if: failure()
+        if: ${{ failure() && !inputs.probe }}
         run: |
           if [ -f generator/daily-error.txt ]; then
             git config user.name "Sales Intelligence Bot"
             git config user.email "kontakt@b77.de"
             git add -f generator/daily-error.txt
-            git commit -m "Daily-Lauf fehlgeschlagen — Fehlerbericht" || exit 0
+            git commit -m "Artikellauf fehlgeschlagen, Fehlerbericht" || exit 0
             git push || true
           fi
