@@ -1875,9 +1875,8 @@ footer .legal {
       <p>Das wöchentliche Briefing zu KI im Mittelstands-Vertrieb. Kostenfrei, mit einem Klick abbestellbar.</p>
     </div>
     <div>
-      <form class="form-mini" onsubmit="return submitMiniForm(event)" action="https://6cd10c7b.sibforms.com/serve/MUIFALQ43oHtKdQaV4vkU71Wy4tqOCT4H_vkY6LXbH--_HmoVrYayihK28hJ5O9KHWC0T6zkbvZcDFslqKb0uxAF-cTM3UCtqildortJzXYWNM-CY77bB0mUTUwVMW7zx_X152lL9hegf5Qaa-K8Em8QLQG8TkSbrZ3Dt9hGAcljheCIAWSonhevoYQsIFxgFr5IjXxR9VL3EF_yjQ==" method="POST">
-        <input type="text" name="email_address_check" value="" style="display:none" aria-hidden="true" tabindex="-1">
-        <input type="hidden" name="locale" value="de">
+      <form class="form-mini" data-newsletter="klein" action="https://www.b77.de/api/newsletter" method="POST">
+        <input type="text" name="zusatz" value="" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <input type="email" name="EMAIL" placeholder="Ihre E-Mail-Adresse" required>
         <button type="submit">Abonnieren</button>
       </form>
@@ -2449,19 +2448,12 @@ footer .legal {
       </ul>
     </div>
 
-    <form class="signup-form" id="signupForm" onsubmit="return submitForm(event)" action="https://6cd10c7b.sibforms.com/serve/MUIFALQ43oHtKdQaV4vkU71Wy4tqOCT4H_vkY6LXbH--_HmoVrYayihK28hJ5O9KHWC0T6zkbvZcDFslqKb0uxAF-cTM3UCtqildortJzXYWNM-CY77bB0mUTUwVMW7zx_X152lL9hegf5Qaa-K8Em8QLQG8TkSbrZ3Dt9hGAcljheCIAWSonhevoYQsIFxgFr5IjXxR9VL3EF_yjQ==" method="POST">
-      <input type="text" name="email_address_check" value="" style="display:none" aria-hidden="true" tabindex="-1">
-      <input type="hidden" name="locale" value="de">
+    <form class="signup-form" id="signupForm" data-newsletter="haupt" action="https://www.b77.de/api/newsletter" method="POST">
+      <input type="text" name="zusatz" value="" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <div id="formFields">
         <h4>Briefing &amp; Whitepaper anfordern</h4>
-        <label for="name">Vorname</label>
-        <input type="text" id="name" name="FIRSTNAME" required placeholder="Max">
-
         <label for="email">E-Mail-Adresse</label>
         <input type="email" id="email" name="EMAIL" required placeholder="max@firma.de">
-
-        <label for="company">Unternehmen (optional)</label>
-        <input type="text" id="company" name="COMPANY" placeholder="Firma GmbH">
 
         <div class="check">
           <input type="checkbox" id="dsgvo" required>
@@ -2473,7 +2465,7 @@ footer .legal {
       </div>
       <div class="success-msg" id="successMsg">
         <h4>Danke!</h4>
-        <p>Bitte bestätigen Sie Ihre Anmeldung über die E-Mail, die wir Ihnen gerade gesendet haben. Das Whitepaper liegt direkt im Anhang.</p>
+        <p>Sie erhalten gleich eine Mail mit dem Bestätigungslink, sofern Ihre Adresse noch nicht angemeldet ist. Das Whitepaper liegt direkt im Anhang.</p>
       </div>
     </form>
   </div>
@@ -2649,7 +2641,7 @@ footer .legal {
 
     <div class="info-block">
       <div class="label">Newsletter-Anmeldung</div>
-      <div class="value">Wenn Sie sich für unseren täglichen Newsletter anmelden, verarbeiten wir Ihre E-Mail-Adresse und ggf. Ihren Vornamen sowie Unternehmen zum Zweck des Newsletter-Versands. Rechtsgrundlage ist Ihre Einwilligung gemäß Art. 6 Abs. 1 lit. a DSGVO. Sie können den Newsletter jederzeit über den Abmeldelink im Newsletter abbestellen.</div>
+      <div class="value">Wenn Sie unseren Newsletter bestellen, verarbeiten wir Ihre E-Mail-Adresse, um Ihnen den Newsletter zu schicken. Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO. Sie bekommen zuerst eine Mail mit einem Bestätigungslink, erst nach dem Klick darauf sind Sie angemeldet. Abbestellen können Sie jederzeit über den Link im Newsletter. Das Formular läuft über unsere Website b77.de (Verarbeitung in Frankfurt am Main), der Versand über den E-Mail-Dienst Brevo als Auftragsverarbeiter. Zum Schutz vor Missbrauch prüfen wir, wie oft über denselben Anschluss und für dieselbe Adresse Anmeldungen eingehen. Die IP-Adresse halten wir dafür nur kurz im Arbeitsspeicher und speichern sie nicht dauerhaft, die Versandprotokolle bei Brevo werden nach einem Monat gelöscht. Rechtsgrundlage dafür ist unser berechtigtes Interesse an einem sicheren Formular (Art. 6 Abs. 1 lit. f DSGVO).</div>
     </div>
 
     <div class="info-block">
@@ -2683,16 +2675,15 @@ footer .legal {
   <button class="close" id="nlClose" aria-label="Schließen">×</button>
   <div class="kicker">Tägliches Briefing</div>
   <div class="title">Acht Minuten <em>Vorsprung pro Woche.</em></div>
-  <form class="row" id="nlWidgetForm" onsubmit="return submitNlWidget(event)" action="https://6cd10c7b.sibforms.com/serve/MUIFALQ43oHtKdQaV4vkU71Wy4tqOCT4H_vkY6LXbH--_HmoVrYayihK28hJ5O9KHWC0T6zkbvZcDFslqKb0uxAF-cTM3UCtqildortJzXYWNM-CY77bB0mUTUwVMW7zx_X152lL9hegf5Qaa-K8Em8QLQG8TkSbrZ3Dt9hGAcljheCIAWSonhevoYQsIFxgFr5IjXxR9VL3EF_yjQ==" method="POST">
-    <input type="text" name="email_address_check" value="" style="display:none" aria-hidden="true" tabindex="-1">
-    <input type="hidden" name="locale" value="de">
+  <form class="row" id="nlWidgetForm" data-newsletter="fenster" action="https://www.b77.de/api/newsletter" method="POST">
+    <input type="text" name="zusatz" value="" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
     <input type="email" name="EMAIL" placeholder="Ihre E-Mail" required>
     <button type="submit">Abonnieren</button>
   </form>
   <div class="fine">Kostenfrei. Mit einem Klick abbestellbar. <a data-link="newsletter">Mehr erfahren →</a></div>
   <div class="success-state">
     <div class="ok-title">Danke!</div>
-    <div class="ok-text">Bitte bestätigen Sie Ihre Anmeldung in der E-Mail, die wir gerade gesendet haben.</div>
+    <div class="ok-text">Sie erhalten gleich eine Mail mit dem Bestätigungslink, sofern Ihre Adresse noch nicht angemeldet ist.</div>
   </div>
 </aside>
 
@@ -2860,47 +2851,6 @@ window.addEventListener('load', () => {
   if (hash && document.getElementById('page-' + hash)) showPage(hash);
 });
 
-// Brevo erwartet application/x-www-form-urlencoded, nicht multipart/form-data.
-// Mit URLSearchParams encoded und no-cors gesendet – dann nimmt Brevo es korrekt an.
-function brevoSubmit(form) {
-  const params = new URLSearchParams();
-  new FormData(form).forEach((value, key) => params.append(key, value));
-  return fetch(form.action, {
-    method: 'POST',
-    body: params,
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }
-  });
-}
-function submitForm(e) {
-  e.preventDefault();
-  brevoSubmit(e.target).finally(() => {
-    document.getElementById('formFields').style.display = 'none';
-    document.getElementById('successMsg').classList.add('show');
-  });
-  return false;
-}
-function submitMiniForm(e) {
-  e.preventDefault();
-  const form = e.target;
-  brevoSubmit(form).finally(() => {
-    form.innerHTML = '<div style="font-family: var(--serif); color: var(--ink-soft); padding: 8px 14px;"><em>Danke!</em> Bitte bestätigen Sie Ihre Anmeldung in der E-Mail.</div>';
-  });
-  return false;
-}
-function submitNlWidget(e) {
-  e.preventDefault();
-  brevoSubmit(e.target).finally(() => {
-    document.getElementById('nlWidget').classList.add('success');
-    setTimeout(() => {
-      document.getElementById('nlWidget').classList.add('hidden');
-    }, 4500);
-  });
-  return false;
-}
-document.getElementById('nlClose').addEventListener('click', () => {
-  document.getElementById('nlWidget').classList.add('hidden');
-});
 
 const BRAND = { ink: '#0a0a0a', accent: '#0F0F0F', accent_bright: '#FFFFFF', ink2: '#2a2a2a', muted: '#8a8a8a', hair: '#e5e5e5' };
 
@@ -2991,5 +2941,6 @@ function initToolsChart() {
 }
 </script>
 <script src="/read-aloud.js" defer></script>
+<script src="/newsletter.js" defer></script>
 </body>
 </html>

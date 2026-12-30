@@ -498,9 +498,8 @@ footer .legal {
       <div class="side-nl">
         <div class="kicker">Tägliches Briefing</div>
         <h4>Acht Minuten <em>Vorsprung pro Woche.</em></h4>
-        <form id="sideForm" onsubmit="return submitSideForm(event)" action="https://6cd10c7b.sibforms.com/serve/MUIFALQ43oHtKdQaV4vkU71Wy4tqOCT4H_vkY6LXbH--_HmoVrYayihK28hJ5O9KHWC0T6zkbvZcDFslqKb0uxAF-cTM3UCtqildortJzXYWNM-CY77bB0mUTUwVMW7zx_X152lL9hegf5Qaa-K8Em8QLQG8TkSbrZ3Dt9hGAcljheCIAWSonhevoYQsIFxgFr5IjXxR9VL3EF_yjQ==" method="POST">
-          <input type="text" name="email_address_check" value="" style="display:none" aria-hidden="true" tabindex="-1">
-          <input type="hidden" name="locale" value="de">
+        <form id="sideForm" data-newsletter="klein" action="https://www.b77.de/api/newsletter" method="POST">
+          <input type="text" name="zusatz" value="" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           <input type="email" name="EMAIL" placeholder="Ihre E-Mail" required>
           <button type="submit">Abonnieren</button>
         </form>
@@ -521,16 +520,15 @@ footer .legal {
   <button class="close" id="nlClose" aria-label="Schließen">×</button>
   <div class="kicker">Tägliches Briefing</div>
   <div class="title">Acht Minuten <em>Vorsprung pro Woche.</em></div>
-  <form id="nlWidgetForm" onsubmit="return submitNlWidget(event)" action="https://6cd10c7b.sibforms.com/serve/MUIFALQ43oHtKdQaV4vkU71Wy4tqOCT4H_vkY6LXbH--_HmoVrYayihK28hJ5O9KHWC0T6zkbvZcDFslqKb0uxAF-cTM3UCtqildortJzXYWNM-CY77bB0mUTUwVMW7zx_X152lL9hegf5Qaa-K8Em8QLQG8TkSbrZ3Dt9hGAcljheCIAWSonhevoYQsIFxgFr5IjXxR9VL3EF_yjQ==" method="POST">
-    <input type="text" name="email_address_check" value="" style="display:none" aria-hidden="true" tabindex="-1">
-    <input type="hidden" name="locale" value="de">
+  <form id="nlWidgetForm" data-newsletter="fenster" action="https://www.b77.de/api/newsletter" method="POST">
+    <input type="text" name="zusatz" value="" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
     <input type="email" name="EMAIL" placeholder="Ihre E-Mail" required>
     <button type="submit">Abonnieren</button>
   </form>
   <div class="fine">Kostenfrei. Mit einem Klick abbestellbar.</div>
   <div class="success-state">
     <div class="ok-title">Danke!</div>
-    <div class="ok-text">Bitte bestätigen Sie Ihre Anmeldung in der E-Mail.</div>
+    <div class="ok-text">Sie erhalten gleich eine Mail mit dem Bestätigungslink, sofern Ihre Adresse noch nicht angemeldet ist.</div>
   </div>
 </aside>
 
@@ -624,34 +622,8 @@ async function renderRelated() {
 }
 renderRelated();
 
-function brevoSubmit(form) {
-  const params = new URLSearchParams();
-  new FormData(form).forEach((v, k) => params.append(k, v));
-  return fetch(form.action, {
-    method: 'POST', body: params, mode: 'no-cors',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }
-  });
-}
-function submitSideForm(e) {
-  e.preventDefault();
-  const form = e.target;
-  brevoSubmit(form).finally(() => {
-    form.innerHTML = '<div style="font-family: var(--serif); color: var(--ink); padding: 8px 14px; font-style: italic;">Danke! Bitte bestätigen Sie Ihre Anmeldung in der E-Mail.</div>';
-  });
-  return false;
-}
-function submitNlWidget(e) {
-  e.preventDefault();
-  brevoSubmit(e.target).finally(() => {
-    document.getElementById('nlWidget').classList.add('success');
-    setTimeout(() => { document.getElementById('nlWidget').classList.add('hidden'); }, 4500);
-  });
-  return false;
-}
-document.getElementById('nlClose').addEventListener('click', () => {
-  document.getElementById('nlWidget').classList.add('hidden');
-});
 </script>
 <script src="/read-aloud.js" defer></script>
+<script src="/newsletter.js" defer></script>
 </body>
 </html>
