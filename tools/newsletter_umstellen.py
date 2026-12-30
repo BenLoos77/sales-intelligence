@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Stellt alle Seiten vom offenen Brevo-Formular auf /newsletter.js um.
+"""Stellt alle Seiten vom offenen Brevo-Formular auf /newsletter.js um und
+bindet Schriften und Chart.js lokal ein statt von Google und jsdelivr.
 
   python3 tools/newsletter_umstellen.py          umstellen (mehrfach aufrufbar)
   python3 tools/newsletter_umstellen.py --test   nur prüfen, nichts schreiben
@@ -49,6 +50,17 @@ def umstellen(t, name):
     return t
 
 
+def lokal(t, name):
+    """Schriften und Chart.js vom eigenen Server, ohne Aufruf bei Dritten."""
+    if "fonts.googleapis.com" in t:
+        t = ersetze(t, r'<link href="https://fonts\.googleapis\.com/css2[^"]+" rel="stylesheet">',
+                    '<link href="/fonts/fonts.css" rel="stylesheet">', 1, name, "Google Fonts")
+    if "cdn.jsdelivr.net" in t:
+        t = ersetze(t, r'<script src="https://cdn\.jsdelivr\.net/npm/chart\.js@4\.5\.0/dist/chart\.umd\.js"[^>]*></script>',
+                    '<script src="/vendor/chart-4.5.0.umd.js"></script>', 1, name, "Chart.js")
+    return t
+
+
 DATENSCHUTZ = (
     "Wenn Sie unseren Newsletter bestellen, verarbeiten wir Ihre E-Mail-Adresse, um Ihnen den Newsletter zu schicken. "
     "Rechtsgrundlage ist Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO. Sie bekommen zuerst eine Mail mit einem "
@@ -63,10 +75,10 @@ DATENSCHUTZ = (
 if __name__ == "__main__":
     neu = {}
     for f in [WURZEL / "index.html", WURZEL / "article-template.html", *sorted((WURZEL / "articles").glob("*.html"))]:
-        t = f.read_text(encoding="utf-8")
-        if "/newsletter.js" in t:
-            continue
-        neu[f] = umstellen(t, f.name)
+        alt = f.read_text(encoding="utf-8")
+        t = lokal(alt if "/newsletter.js" in alt else umstellen(alt, f.name), f.name)
+        if t != alt:
+            neu[f] = t
     if "--test" not in sys.argv:
         for f, t in neu.items():
             f.write_text(t, encoding="utf-8")
